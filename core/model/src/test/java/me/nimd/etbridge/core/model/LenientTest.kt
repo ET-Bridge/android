@@ -29,6 +29,8 @@ class LenientTest {
         assertEquals(2, s.splits.size)
         assertEquals(25.0, s.splits[0].classAttended); assertEquals(89.29, s.splits[0].percentage)
         assertEquals(1.0, s.leaveHours); assertEquals(1.0, s.dutyLeaveHours)
+        assertEquals("Practical", SplitCourseComponent(subjectType = "No University Exam. Internal Only (Practical)").shortType)
+        assertEquals("Theory", SplitCourseComponent(subjectType = "Theory").shortType)
         val plain = EtlabJson.decodeFromString(SubjectAttendance.serializer(), """{"code":"X","split_components":null}""")
         assertTrue(plain.splits.isEmpty())
     }

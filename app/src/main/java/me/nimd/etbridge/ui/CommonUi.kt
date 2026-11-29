@@ -136,7 +136,7 @@ fun SubjectCard(row: SubjectRow, modifier: Modifier = Modifier, onClick: () -> U
             splits.forEach { part ->
                 Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        listOf(part.shownCode, part.subjectType, part.teacherName).filter { it.isNotBlank() }
+                        listOf(part.shownCode, part.shortType, part.teacherName).filter { it.isNotBlank() }
                             .joinToString(" • ").ifBlank { part.subject },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

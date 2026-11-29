@@ -1,7 +1,9 @@
 package me.nimd.etbridge.core.data.repo
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -52,7 +54,8 @@ class Cached<T> internal constructor(val key: String, val serializer: KSerialize
 
 object EtlabData {
     val Profile = Cached("profile", StudentProfile.serializer())
-    val Attendance = Cached("attendance", ListSerializer(SubjectAttendance.serializer()))
+    /** v2: rows carry leave hours and ETLab's split-course components (1.3.1); older rows lack them. */
+    val Attendance = Cached("attendance_v2", ListSerializer(SubjectAttendance.serializer()))
     /**
      * Current month's timetable with ETLab's attendance records merged in (v2: actual subject
      * per marked hour, see AttendanceMerge).
@@ -130,6 +133,9 @@ class EtlabRepository @Inject constructor(
     }
 
     suspend fun isStale(): Boolean {
+        // A core entry missing (e.g. its cache key was versioned after an update) needs a sync now,
+        // not when the 4h window runs out.
+        if (listOf(EtlabData.Profile, EtlabData.Attendance).any { cacheDao.fetchedAt(it.key) == null }) return true
         val last = prefs.snapshot().lastSyncMillis ?: return true
         return System.currentTimeMillis() - last >= MAX_AGE_MS
     }
@@ -199,7 +205,18 @@ class EtlabRepository @Inject constructor(
             refreshMutex.withLock { }
             return SyncResult(emptyMap(), emptySet(), skipped = true)
         }
-        return refreshMutex.withLock {
+        // The sync runs in the repository's own scope, not the caller's: callers are usually tied to
+        // an Activity's ViewModel, and when that Activity is recreated (e.g. the system restores it
+        // right after an app update, then the launch intent replaces it) its scope is cancelled. A
+        // cancelled sync used to release the lock while the other callers had already returned
+        // "skipped", so nothing got fetched. Now the sync finishes and waiters see its result.
+        return syncScope.async { refreshMutex.withLock { runSync(force) } }.await()
+    }
+
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    private suspend fun runSync(force: Boolean): SyncResult {
+        return run {
             _syncState.update { it.copy(isRefreshing = true) }
             try {
                 val src = source

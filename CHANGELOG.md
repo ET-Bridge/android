@@ -3,6 +3,20 @@
 All notable changes to ETBridge for Android. Versions follow `versionName` in
 `app/build.gradle.kts`; `versionCode` increases with every release.
 
+## [1.3.2] — 2026-11-29
+
+### Fixed
+- **Split-course breakdown now appears right after updating.** 1.3.1 kept showing attendance cached
+  by 1.3.0, which has no split-course data, until a manual pull-to-refresh. Attendance is now
+  refetched on the first launch after the update.
+- **Sync no longer gets lost when the app restarts its screen.** If Android recreated the app's
+  screen while a sync was running (which happens right after an update), the sync was cancelled and
+  the Attendance tab could stay on loading placeholders until you pulled to refresh. Syncs now
+  always finish.
+- **Clearer split-course labels.** Each part shows its short type (Theory / Practical) instead of
+  ETLab's long "No University Exam. Internal Only (…)" text, which was cut off so both parts looked
+  the same.
+
 ## [1.3.1] — 2026-11-29
 
 ### Fixed

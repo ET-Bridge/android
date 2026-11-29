@@ -55,6 +55,8 @@
 - **Duty leave projection**: log approved duty leaves hour by hour and see projected attendance
   immediately; ETBridge marks them official once ETLab records them. Logged leaves stay on your phone
   only — they are never sent to ETLab or your college.
+- **Split courses** (a course taught as separate theory and lab batches) show ETLab's combined total
+  plus each part's own attended/total hours, as ETLab's app does
 
 **Daily use**
 - Live "happening now / up next" class card with a progress bar through the current period
@@ -165,6 +167,12 @@ build and test them (see [Release signing](#release-signing)).
 | `core/designsystem` | Theme (Material You + brand fallback), motion specs and shared components |
 | `app` | Screens, navigation, widgets (Glance), background sync and notifications (WorkManager), app lock |
 | `baselineprofile` | Baseline Profile generator and Macrobenchmark startup/scroll benchmarks |
+
+**Sync and cache.** `EtlabRepository.refreshAll` runs in the repository's own coroutine scope, so a
+sync started from a screen survives that screen being recreated; concurrent calls wait for the
+running sync instead of starting another. Each payload is cached in Room under a key from
+`EtlabData`. When a model gains fields that older cached rows lack, version its key (e.g.
+`attendance_v2`): a missing core entry (profile or attendance) makes the app sync on the next launch.
 
 Tech: Kotlin 2.4, Jetpack Compose (Material 3), Hilt, Ktor, Room, DataStore + Tink, WorkManager,
 Glance, Coil 3. `minSdk 26`, `targetSdk 36`.

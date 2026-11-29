@@ -144,6 +144,9 @@ data class SplitCourseComponent(
     val percentage: LDouble = 0.0,
 ) {
     val shownCode: String get() = displayCode?.takeIf { it.isNotBlank() } ?: code
+    /** "No University Exam. Internal Only (Practical)" → "Practical"; plain types pass through. */
+    val shortType: String
+        get() = Regex("""\(([^()]+)\)\s*$""").find(subjectType)?.groupValues?.get(1)?.trim() ?: subjectType.trim()
 }
 
 @Serializable

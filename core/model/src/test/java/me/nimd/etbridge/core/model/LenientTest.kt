@@ -18,6 +18,21 @@ class LenientTest {
         assertEquals(75.0, s.attendanceTarget)
     }
 
+    @Test fun splitAggregateComponents() {
+        val s = EtlabJson.decodeFromString(
+            SubjectAttendance.serializer(),
+            """{"code":"GAPHT121 (B)","class_attended":"35","total_classes":"38","leave_hours":"1","duty_leave_hours":1,
+               "is_split_aggregate":true,"split_components":[
+                 {"code":"GAPHT121 (B)","subject":"Physics","teacher_name":"T","class_attended":"25","total_classes":"28","percentage":"89.29%"},
+                 {"code":"GAPHT121 (B)","subject":"Physics","teacher_name":"T","class_attended":10,"total_classes":10,"percentage":100}]}""",
+        )
+        assertEquals(2, s.splits.size)
+        assertEquals(25.0, s.splits[0].classAttended); assertEquals(89.29, s.splits[0].percentage)
+        assertEquals(1.0, s.leaveHours); assertEquals(1.0, s.dutyLeaveHours)
+        val plain = EtlabJson.decodeFromString(SubjectAttendance.serializer(), """{"code":"X","split_components":null}""")
+        assertTrue(plain.splits.isEmpty())
+    }
+
     @Test fun garbageNumbersFallBackToZero() {
         val s = EtlabJson.decodeFromString(SubjectAttendance.serializer(), """{"class_attended":"N/A","total_classes":{}}""")
         assertEquals(0.0, s.classAttended); assertEquals(0.0, s.totalClasses)

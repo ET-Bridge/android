@@ -126,6 +126,31 @@ fun SubjectCard(row: SubjectRow, modifier: Modifier = Modifier, onClick: () -> U
                 isSafe = if (p.hasPending) p.isProjectedSafe else p.isCurrentlySafe,
             )
         }
+        val splits = s.splits
+        if (splits.isNotEmpty()) {
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "Combined split-course view", style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.primary,
+            )
+            splits.forEach { part ->
+                Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        listOf(part.shownCode, part.subjectType, part.teacherName).filter { it.isNotBlank() }
+                            .joinToString(" • ").ifBlank { part.subject },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1, overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        "${part.classAttended.formatCompact()}/${part.totalClasses.formatCompact()} (${part.percentage.formatPercent()}%)",
+                        style = MaterialTheme.typography.bodySmall.merge(NumberStyle),
+                    )
+                }
+            }
+        }
     }
 }
 

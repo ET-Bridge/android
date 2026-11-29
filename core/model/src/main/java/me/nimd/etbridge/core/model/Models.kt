@@ -120,8 +120,29 @@ data class SubjectAttendance(
     @SerialName("attendance_target") val attendanceTarget: LDouble = 75.0,
     @SerialName("can_miss_hours") val canMissHours: LDouble = 0.0,
     @SerialName("must_attend_hours") val mustAttendHours: LDouble = 0.0,
+    @SerialName("leave_hours") val leaveHours: LDouble = 0.0,
+    @SerialName("duty_leave_hours") val dutyLeaveHours: LDouble = 0.0,
+    /** ETLab sets this when the row combines several split courses (e.g. a theory batch and its lab batch). */
+    @SerialName("is_split_aggregate") val isSplitAggregate: LBool = false,
+    /** The courses behind a split aggregate; their hours sum to this row's totals. */
+    @SerialName("split_components") val splitComponents: List<SplitCourseComponent> = emptyList(),
 ) {
     val stableKey: String get() = key.ifBlank { code.ifBlank { subject } }
+    val shownCode: String get() = displayCode?.takeIf { it.isNotBlank() } ?: code
+    val splits: List<SplitCourseComponent> get() = if (isSplitAggregate) splitComponents else emptyList()
+}
+
+@Serializable
+data class SplitCourseComponent(
+    val code: LString = "",
+    @SerialName("display_code") val displayCode: LStringN = null,
+    val subject: LString = "",
+    @SerialName("subject_type") val subjectType: LString = "",
+    @SerialName("teacher_name") val teacherName: LString = "",
+    @SerialName("class_attended") val classAttended: LDouble = 0.0,
+    @SerialName("total_classes") val totalClasses: LDouble = 0.0,
+    val percentage: LDouble = 0.0,
+) {
     val shownCode: String get() = displayCode?.takeIf { it.isNotBlank() } ?: code
 }
 

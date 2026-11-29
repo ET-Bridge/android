@@ -3,6 +3,13 @@
 All notable changes to ETBridge for Android. Versions follow `versionName` in
 `app/build.gradle.kts`; `versionCode` increases with every release.
 
+## [1.3.1] — 2026-11-29
+
+### Fixed
+- **Split courses show their theory and lab parts.** When ETLab combines a course split across
+  batches (e.g. a theory batch and its lab batch) into one subject, the subject card now lists each
+  part with its own teacher and attended/total hours, the same way ETLab's own app does.
+
 ## [1.3.0] — 2026-11-27
 
 ### Added

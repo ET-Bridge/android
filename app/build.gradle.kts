@@ -17,8 +17,8 @@ android {
         applicationId = "me.nimd.etbridge"
         minSdk = 26
         targetSdk = 36
-        versionCode = 9
-        versionName = "1.4.0"
+        versionCode = 10
+        versionName = "1.4.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         // In-app updates from GitHub releases; only release builds signed with the release key.
         buildConfigField("boolean", "SELF_UPDATE", "false")

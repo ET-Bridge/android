@@ -225,6 +225,11 @@ class UpdateManager @Inject constructor(
 
     fun install() {
         val m = _state.value.manifest ?: return
+        // Install can be started outside the dialog (App info, after "Later" hid it). The dialog is
+        // where the "allow installs" step, download progress and errors are shown, so bring it back;
+        // otherwise a missing permission makes the button silently do nothing.
+        _prompt.value = true
+        _promptOnLogin.value = true
         if (busy) return
         if (!context.packageManager.canRequestPackageInstalls()) {
             _state.value = UpdateState.NeedsPermission(m)

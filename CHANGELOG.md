@@ -3,6 +3,14 @@
 All notable changes to ETBridge for Android. Versions follow `versionName` in
 `app/build.gradle.kts`; `versionCode` increases with every release.
 
+## [1.4.1] — 2026-12-01
+
+### Fixed
+- **"Install update" did nothing after choosing Later.** If ETBridge wasn't yet allowed to install
+  apps, the button in App info silently stopped, because the step that asks for that permission
+  only appeared in the update dialog. Tapping Install update now reopens the dialog, which walks you
+  through the permission and shows download progress and any errors.
+
 ## [1.4.0] — 2026-12-01
 
 ### Added

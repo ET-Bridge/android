@@ -44,6 +44,28 @@
    "maximum_mark": 50,
    "mark": 46,
    "status": "Evaluated"
+  },
+  {
+   "id": 5,
+   "subject": "Formal Languages and Automata Theory",
+   "subject_code": "CST301",
+   "title": "Series Exam 2",
+   "date": "2026-10-27",
+   "period": 1,
+   "maximum_mark": 50,
+   "mark": 39,
+   "status": "Evaluated"
+  },
+  {
+   "id": 6,
+   "subject": "Computer Networks",
+   "subject_code": "CST303",
+   "title": "Series 3",
+   "date": "2026-12-03",
+   "period": 1,
+   "maximum_mark": 50,
+   "mark": "",
+   "status": "Scheduled"
   }
  ],
  "assignments": [

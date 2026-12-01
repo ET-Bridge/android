@@ -176,7 +176,7 @@ fun AttendanceBar(
             contentDescription = buildString {
                 append(String.format(Locale.ENGLISH, "%.1f percent", percentage))
                 if (projected != null && projected > percentage) append(String.format(Locale.ENGLISH, ", %.1f percent with duty leave", projected))
-                append(String.format(Locale.ENGLISH, ", target %.0f percent", target))
+                if (target > 0) append(String.format(Locale.ENGLISH, ", target %.0f percent", target))
             }
         },
     ) {
@@ -187,6 +187,8 @@ fun AttendanceBar(
             drawRoundRect(pending.copy(alpha = 0.5f), size = size.copy(width = size.width * proj), cornerRadius = r)
         }
         drawRoundRect(color, size = size.copy(width = size.width * anim.value), cornerRadius = r)
+        // target <= 0 means "no target" (e.g. marks bars): no marker.
+        if (target <= 0) return@Canvas
         val x = size.width * (target / 100).toFloat()
         drawLine(marker, Offset(x, -h * 0.4f), Offset(x, h * 1.4f), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
     }

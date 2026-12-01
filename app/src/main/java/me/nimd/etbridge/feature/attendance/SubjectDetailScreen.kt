@@ -111,6 +111,13 @@ fun SubjectDetailScreen(key: String, vm: StudentViewModel = hiltViewModel()) {
                         Stat("Attended", "${p.currentAttended.formatCompact()} / ${p.totalClasses.formatCompact()} hrs")
                         Stat("Absent", "${(p.totalClasses - p.currentAttended).coerceAtLeast(0.0).formatCompact()} hrs")
                         Stat("Target", "${p.target.formatCompact()}%")
+                        val credited = remember(row.subject, snap.dutyLeaveCredits) {
+                            fun clean(c: String?) = c.orEmpty().substringBefore('(').filter { it.isLetterOrDigit() }.uppercase()
+                            val own = (listOf(row.subject.code, row.subject.displayCode) +
+                                row.subject.splits.flatMap { listOf(it.code, it.displayCode) }).map(::clean).filter { it.isNotEmpty() }.toSet()
+                            snap.dutyLeaveCredits.filter { clean(it.code) in own }.sumOf { it.total }
+                        }
+                        if (credited > 0) Stat("DL credited", "${credited.formatCompact()} hrs")
                         if (p.hasPending) Stat("With duty leave", "${p.projectedPercentage.formatPercent()}%", EtTheme.status.pending)
                     }
                 }

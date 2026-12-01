@@ -79,6 +79,7 @@ class UpdateManager @Inject constructor(
         private const val RELEASE_PACKAGE = "me.nimd.etbridge"
         private const val CHECK_INTERVAL_MS = 12 * 60 * 60 * 1000L
         private const val SNOOZE_MS = 24 * 60 * 60 * 1000L
+        private const val LOGIN_FAILURE_CHECK_MS = 10 * 60 * 1000L
         const val ACTION_INSTALL_STATUS = "me.nimd.etbridge.update.INSTALL_STATUS"
     }
 
@@ -101,6 +102,14 @@ class UpdateManager @Inject constructor(
     /** Whether the update dialog should be on screen. */
     private val _prompt = MutableStateFlow(false)
     val prompt: StateFlow<Boolean> = _prompt.asStateFlow()
+
+    /**
+     * True once the user asked for a check (or a sign-in failed and an update exists), so the
+     * dialog may also appear on the login screen. Background-check prompts only show signed in.
+     */
+    private val _promptOnLogin = MutableStateFlow(false)
+    val promptOnLogin: StateFlow<Boolean> = _promptOnLogin.asStateFlow()
+    private var lastLoginFailureCheck = 0L
 
     fun isMandatory(m: UpdateManifest): Boolean = currentVersion < m.minSupportedVersionCode
 
@@ -127,6 +136,7 @@ class UpdateManager @Inject constructor(
     /** "Check for updates" in Settings: always hits the network and shows the dialog if there is one. */
     fun checkNow() {
         if (!enabled || busy) return
+        _promptOnLogin.value = true
         scope.launch {
             checkMutex.withLock {
                 _state.value = UpdateState.Checking
@@ -136,6 +146,30 @@ class UpdateManager @Inject constructor(
                     return@withLock
                 }
                 evaluate(m, fromUser = true)
+            }
+        }
+    }
+
+    /**
+     * A sign-in failed in a way that bad credentials or no network don't explain (ETLab may have
+     * changed its login): check for a newer build right away (at most every 10 minutes) and
+     * prompt on the login screen if there is one. Returns the newer manifest, if any. Never throws.
+     */
+    suspend fun checkForLoginFailure(): UpdateManifest? {
+        if (!enabled) return null
+        return withContext(Dispatchers.IO) {
+            checkMutex.withLock {
+                val now = System.currentTimeMillis()
+                val m = if (now - lastLoginFailureCheck >= LOGIN_FAILURE_CHECK_MS) {
+                    lastLoginFailureCheck = now
+                    fetch() ?: UpdateManifest.parse(prefs.updatePrefs().manifestJson)
+                } else {
+                    UpdateManifest.parse(prefs.updatePrefs().manifestJson)
+                }
+                if (m == null || m.versionCode <= currentVersion) return@withLock null
+                _promptOnLogin.value = true
+                evaluate(m, fromUser = true)
+                m
             }
         }
     }

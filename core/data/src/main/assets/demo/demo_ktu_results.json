@@ -1,0 +1,230 @@
+[
+ {
+  "sem_position": 3,
+  "semester": "IIIrd Semester",
+  "semesters": [
+   {
+    "position": 3,
+    "name": "IIIrd Semester"
+   },
+   {
+    "position": 4,
+    "name": "IVth Semester"
+   },
+   {
+    "position": 5,
+    "name": "Vth Semester"
+   }
+  ],
+  "sgpa": 8.14,
+  "cgpa": 8.21,
+  "earned_credits": 16,
+  "total_credits": 16,
+  "subjects": [
+   {
+    "code": "MAT203",
+    "name": "Discrete Mathematical Structures",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "B+",
+    "status": "Passed",
+    "attendance": {
+     "present": 41,
+     "total": 48,
+     "percent": 85
+    }
+   },
+   {
+    "code": "CST201",
+    "name": "Data Structures",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "A",
+    "status": "Passed",
+    "attendance": {
+     "present": 44,
+     "total": 50,
+     "percent": 88
+    }
+   },
+   {
+    "code": "CST203",
+    "name": "Logic System Design",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "A",
+    "status": "Passed",
+    "attendance": {
+     "present": 38,
+     "total": 45,
+     "percent": 84
+    }
+   },
+   {
+    "code": "CST205",
+    "name": "Object Oriented Programming using Java",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "A+",
+    "status": "Passed",
+    "attendance": {
+     "present": 47,
+     "total": 50,
+     "percent": 94
+    }
+   }
+  ]
+ },
+ {
+  "sem_position": 4,
+  "semester": "IVth Semester",
+  "semesters": [
+   {
+    "position": 3,
+    "name": "IIIrd Semester"
+   },
+   {
+    "position": 4,
+    "name": "IVth Semester"
+   },
+   {
+    "position": 5,
+    "name": "Vth Semester"
+   }
+  ],
+  "sgpa": 8.42,
+  "cgpa": 8.28,
+  "earned_credits": 14,
+  "total_credits": 14,
+  "subjects": [
+   {
+    "code": "CST202",
+    "name": "Computer Organization & Architecture",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "A",
+    "status": "Passed",
+    "attendance": {
+     "present": 42,
+     "total": 48,
+     "percent": 88
+    }
+   },
+   {
+    "code": "CST204",
+    "name": "Database Management Systems",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "A+",
+    "status": "Passed",
+    "attendance": {
+     "present": 45,
+     "total": 48,
+     "percent": 94
+    }
+   },
+   {
+    "code": "CST206",
+    "name": "Operating Systems",
+    "credits": 4,
+    "earned_credits": 4,
+    "grade": "B+",
+    "status": "Passed",
+    "attendance": {
+     "present": 39,
+     "total": 48,
+     "percent": 81
+    }
+   },
+   {
+    "code": "EST200",
+    "name": "Design & Engineering",
+    "credits": 2,
+    "earned_credits": 2,
+    "grade": "A",
+    "status": "Passed",
+    "attendance": {
+     "present": 28,
+     "total": 32,
+     "percent": 88
+    }
+   },
+   {
+    "code": "MCN202",
+    "name": "Constitution of India",
+    "credits": 0,
+    "earned_credits": 0,
+    "grade": "P",
+    "status": "Passed",
+    "attendance": {
+     "present": 20,
+     "total": 24,
+     "percent": 83
+    }
+   }
+  ]
+ },
+ {
+  "sem_position": 5,
+  "semester": "Vth Semester",
+  "semesters": [
+   {
+    "position": 3,
+    "name": "IIIrd Semester"
+   },
+   {
+    "position": 4,
+    "name": "IVth Semester"
+   },
+   {
+    "position": 5,
+    "name": "Vth Semester"
+   }
+  ],
+  "sgpa": null,
+  "cgpa": null,
+  "earned_credits": null,
+  "total_credits": 23,
+  "subjects": [
+   {
+    "code": "CST301",
+    "name": "Formal Languages and Automata Theory",
+    "credits": 4,
+    "earned_credits": 0,
+    "grade": null,
+    "status": null,
+    "attendance": {
+     "present": 38,
+     "total": 45,
+     "percent": 84
+    }
+   },
+   {
+    "code": "CST303",
+    "name": "Computer Networks",
+    "credits": 4,
+    "earned_credits": 0,
+    "grade": null,
+    "status": null,
+    "attendance": {
+     "present": 40,
+     "total": 46,
+     "percent": 87
+    }
+   },
+   {
+    "code": "CST305",
+    "name": "System Software",
+    "credits": 4,
+    "earned_credits": 0,
+    "grade": null,
+    "status": null,
+    "attendance": {
+     "present": 33,
+     "total": 44,
+     "percent": 75
+    }
+   }
+  ]
+ }
+]

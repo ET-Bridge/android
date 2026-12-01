@@ -19,7 +19,10 @@ import me.nimd.etbridge.core.model.ActivityPointsData
 import me.nimd.etbridge.core.model.Course
 import me.nimd.etbridge.core.model.CourseDetails
 import me.nimd.etbridge.core.model.DayTimetable
-import me.nimd.etbridge.core.model.DutyLeave
+import me.nimd.etbridge.core.model.DutyLeavesData
+import me.nimd.etbridge.core.model.InternalResult
+import me.nimd.etbridge.core.model.KtuResults
+import me.nimd.etbridge.core.model.SemesterOption
 import me.nimd.etbridge.core.model.EtlabJson
 import me.nimd.etbridge.core.model.EvaluationsData
 import me.nimd.etbridge.core.model.FeesData
@@ -29,7 +32,6 @@ import me.nimd.etbridge.core.model.StudyMaterial
 import me.nimd.etbridge.core.model.SubjectAttendance
 import me.nimd.etbridge.core.model.SurveyItem
 import me.nimd.etbridge.core.model.Teacher
-import me.nimd.etbridge.core.model.UniversityResult
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.YearMonth
@@ -47,9 +49,11 @@ interface EtlabDataSource {
     suspend fun studyMaterials(): List<StudyMaterial>
     suspend fun fees(): FeesData
     suspend fun activityPoints(): ActivityPointsData
-    suspend fun dutyLeaves(): List<DutyLeave>
+    suspend fun dutyLeaves(): DutyLeavesData
     suspend fun surveys(): List<SurveyItem>
-    suspend fun universityResults(): List<UniversityResult>
+    suspend fun semesterList(): List<SemesterOption>
+    suspend fun internalResults(semId: Int?): List<InternalResult>
+    suspend fun ktuResults(position: Int?): KtuResults
     suspend fun courses(): List<Course>
     suspend fun courseDetails(courseId: String): CourseDetails
     suspend fun academicAnalysis(): AcademicAnalysis
@@ -83,7 +87,9 @@ class RemoteDataSource @Inject constructor(private val api: EtlabApi) : EtlabDat
     override suspend fun activityPoints() = api.activityPoints()
     override suspend fun dutyLeaves() = api.dutyLeaves()
     override suspend fun surveys() = api.surveys()
-    override suspend fun universityResults() = api.universityResults()
+    override suspend fun semesterList() = api.semesterList()
+    override suspend fun internalResults(semId: Int?) = api.internalResults(semId)
+    override suspend fun ktuResults(position: Int?) = api.ktuResults(position)
     override suspend fun courses() = api.courses()
     override suspend fun courseDetails(courseId: String) = api.courseDetails(courseId)
     override suspend fun academicAnalysis() = api.academicAnalysis()
@@ -128,9 +134,18 @@ class DemoDataSource @Inject constructor(
     override suspend fun studyMaterials() = load("demo_materials", ListSerializer(StudyMaterial.serializer()))
     override suspend fun fees() = load("demo_fees", FeesData.serializer())
     override suspend fun activityPoints() = load("demo_activity_points", ActivityPointsData.serializer())
-    override suspend fun dutyLeaves() = load("demo_duty_leaves", ListSerializer(DutyLeave.serializer()))
+    override suspend fun dutyLeaves() = load("demo_duty_leaves", DutyLeavesData.serializer())
     override suspend fun surveys() = load("demo_surveys", ListSerializer(SurveyItem.serializer()))
-    override suspend fun universityResults() = load("demo_results", ListSerializer(UniversityResult.serializer()))
+    override suspend fun semesterList() = load("demo_semesters", ListSerializer(SemesterOption.serializer()))
+    override suspend fun internalResults(semId: Int?): List<InternalResult> {
+        val all = load("demo_internal_results", MapSerializer(String.serializer(), ListSerializer(InternalResult.serializer())))
+        val id = semId ?: semesterList().lastOrNull()?.id
+        return all[id.toString()].orEmpty()
+    }
+    override suspend fun ktuResults(position: Int?): KtuResults {
+        val all = load("demo_ktu_results", ListSerializer(KtuResults.serializer()))
+        return all.firstOrNull { it.semPosition == (position ?: all.last().semPosition) } ?: all.first()
+    }
     override suspend fun courses() = load("demo_courses", ListSerializer(Course.serializer()))
 
     override suspend fun courseDetails(courseId: String): CourseDetails {

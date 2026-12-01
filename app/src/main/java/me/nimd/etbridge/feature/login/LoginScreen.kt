@@ -1,5 +1,8 @@
 package me.nimd.etbridge.feature.login
 
+import me.nimd.etbridge.update.UpdateState
+import androidx.compose.material3.TextButton
+import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.Animatable
@@ -212,6 +215,8 @@ fun LoginScreen(vm: LoginViewModel = hiltViewModel()) {
                 ) {
                     if (state.submitting) {
                         CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp, color = MaterialTheme.colorScheme.onPrimary)
+                    } else if (state.cooldownSeconds > 0) {
+                        Text("Too many attempts · try again in ${state.cooldownSeconds}s", fontWeight = FontWeight.Bold)
                     } else {
                         Text("Sign in", fontWeight = FontWeight.Bold)
                     }
@@ -226,6 +231,8 @@ fun LoginScreen(vm: LoginViewModel = hiltViewModel()) {
                     Spacer(Modifier.size(8.dp))
                     Text("Explore the demo")
                 }
+
+                if (vm.updatesEnabled) UpdateCheckRow(vm)
 
                 Row(
                     Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 24.dp),
@@ -341,6 +348,37 @@ private fun InstitutePicker(
                     modifier = Modifier.clickable { onPick(inst) }.animateItem(),
                     colors = ListItemDefaults.colors(containerColor = androidx.compose.ui.graphics.Color.Transparent),
                 )
+            }
+        }
+    }
+}
+
+/**
+ * "Check for updates" on the login screen, for when an ETLab change breaks sign-in in this
+ * build. A newer version opens the update dialog (MainActivity allows it here after a user check).
+ */
+@Composable
+private fun UpdateCheckRow(vm: LoginViewModel) {
+    val update by vm.updateState.collectAsStateWithLifecycle()
+    var asked by rememberSaveable { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+        TextButton(
+            onClick = { asked = true; vm.checkForUpdates() },
+            enabled = update !is UpdateState.Checking && update !is UpdateState.Downloading && update !is UpdateState.Installing,
+        ) {
+            Icon(Icons.Rounded.SystemUpdate, null, Modifier.size(18.dp))
+            Spacer(Modifier.size(8.dp))
+            Text("Check for updates")
+        }
+        if (asked) {
+            val status = when (val u = update) {
+                UpdateState.Checking -> "Checking…"
+                UpdateState.UpToDate -> "You're on the latest version"
+                is UpdateState.Failed -> if (u.manifest == null) u.message else null
+                else -> null
+            }
+            status?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

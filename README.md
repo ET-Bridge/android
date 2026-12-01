@@ -52,18 +52,24 @@
 - *What if…* slider: see your percentage if you skip or attend the next N hours
 - Calendar view of every day's attendance, and per-subject class history (absent / present / duty
   leave) with the topics covered in each class
+- **Duty leaves from ETLab**: every request ETLab has on record with its dates, hour numbers and
+  status, plus the duty-leave hours ETLab credited to each subject (also shown on the subject screen)
 - **Duty leave projection**: log approved duty leaves hour by hour and see projected attendance
-  immediately; ETBridge marks them official once ETLab records them. Logged leaves stay on your phone
-  only — they are never sent to ETLab or your college.
+  immediately; once ETLab records the same date and hour, the entry moves to *Now in ETLab*. Logged
+  leaves stay on your phone only — they are never sent to ETLab or your college. The Duty leaves
+  screen keeps the two sources apart: *ETLab · official* in green, *Self-reported* separately.
 - **Split courses** (a course taught as separate theory and lab batches) show ETLab's combined total
   plus each part's own attended/total hours, as ETLab's app does
 
 **Daily use**
 - Live "happening now / up next" class card with a progress bar through the current period
 - Week strip + swipeable day-by-day timetable with substitutions, special classes and holidays
-- Upcoming series exams, published marks with the class average, assignments (open / submitted /
-  marked) with attachment download and online submission where your college allows it
-- Study materials, university results, faculty directory (call / email), courses with syllabus
+- Upcoming series exams and published marks with the class average, filtered by the exam names your
+  college uses (Series 1, 2, 3, retests…); assignments (open / submitted / marked) with attachment
+  download and online submission where your college allows it
+- **Results**, as in ETLab's own app: *Internals* (internal marks per subject) and *University* (SGPA,
+  CGPA, credits, grades and attendance per course), for every semester you've been in
+- Study materials, faculty directory (call / email), courses with syllabus
   coverage, academic analysis (CGPA, SGPA trend, courses at risk), KTU activity points, fees, surveys,
   notices and circulars
 
@@ -97,7 +103,11 @@ It needs **Android 8.0 or newer**.
 From 1.2.0 on, ETBridge updates itself: when a new release is out it shows an **Update available**
 dialog (*What's new* lists the changes). Tap **Install** and it downloads the APK from GitHub
 Releases with a progress bar and hands it to Android's installer. You can also check from
-*Settings → Check for updates*.
+*Settings → Check for updates*, or from **Check for updates** on the sign-in screen.
+
+If signing in fails with an error that isn't a wrong password or a lost connection (for example
+because ETLab changed its login), ETBridge checks for an update straight away and offers it on the
+sign-in screen. After five wrong passwords in a row, sign-in pauses briefly (30 s, doubling).
 
 - The first time, Android asks you to allow ETBridge to **Install unknown apps**. After that each
   update needs one confirmation, and on Android 12+ usually none.

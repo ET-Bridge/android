@@ -109,13 +109,15 @@ class MainActivity : FragmentActivity() {
                     }
                 }
 
-                // Never over the app lock. Optional updates wait for the signed-in app; a mandatory one
-                // also shows on the login screen (an outdated build may be unable to sign in at all).
+                // Never over the app lock. Background-found optional updates wait for the signed-in app;
+                // a mandatory one, a user-requested check, or one found after a failed sign-in also
+                // shows on the login screen (an outdated build may be unable to sign in at all).
                 val updateState by updates.state.collectAsStateWithLifecycle()
                 val prompt by updates.prompt.collectAsStateWithLifecycle()
                 val manifest = updateState.manifest
                 val mandatory = manifest != null && updates.isMandatory(manifest)
-                if (prompt && manifest != null && screen != "lock" && (screen == "main" || mandatory)) {
+                val promptOnLogin by updates.promptOnLogin.collectAsStateWithLifecycle()
+                if (prompt && manifest != null && screen != "lock" && (screen == "main" || mandatory || promptOnLogin)) {
                     UpdateDialog(
                         state = updateState,
                         mandatory = mandatory,

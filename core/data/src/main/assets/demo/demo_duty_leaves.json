@@ -1,11 +1,91 @@
-[
- {
-  "id": 1,
-  "reason": "Inter-College Hackathon Participation (NIT Calicut)",
-  "from_date": "2026-10-12",
-  "to_date": "2026-10-13",
-  "hours": 12,
-  "status": "Approved",
-  "approved_by": "Staff Advisor"
- }
-]
+{
+ "requests": [
+  {
+   "id": 1,
+   "reason": "Inter-College Hackathon Participation (NIT Calicut)",
+   "start_date": "2026-10-12",
+   "end_date": "2026-10-12",
+   "status": "Approved",
+   "type": "Direct Duty Leave",
+   "mode": "hour-wise",
+   "semester": "Vth Semester",
+   "applied_date": "2026-10-14 10:12:00",
+   "requested_days": [
+    "2026-10-12"
+   ],
+   "requested_hours": [
+    {
+     "date": "2026-10-12",
+     "hour": 1
+    },
+    {
+     "date": "2026-10-12",
+     "hour": 2
+    },
+    {
+     "date": "2026-10-12",
+     "hour": 3
+    },
+    {
+     "date": "2026-10-12",
+     "hour": 4
+    }
+   ],
+   "hours": 4
+  },
+  {
+   "id": 2,
+   "reason": "IEEE Student Branch Workshop",
+   "start_date": "2026-11-04",
+   "end_date": "2026-11-04",
+   "status": "Pending",
+   "type": "Direct Duty Leave",
+   "mode": "hour-wise",
+   "semester": "Vth Semester",
+   "applied_date": "2026-11-05 09:30:00",
+   "requested_days": [
+    "2026-11-04"
+   ],
+   "requested_hours": [
+    {
+     "date": "2026-11-04",
+     "hour": 5
+    },
+    {
+     "date": "2026-11-04",
+     "hour": 6
+    }
+   ],
+   "hours": 2
+  }
+ ],
+ "summary": {
+  "total_requests": 2,
+  "pending_requests": 1,
+  "approved_requests": 1,
+  "rejected_requests": 0,
+  "requested_days": 2,
+  "requested_hours": 6,
+  "attendance_added": 1
+ },
+ "credited": [
+  {
+   "code": "CST301",
+   "subject": "Formal Languages and Automata Theory",
+   "duty_leave_hours": 1,
+   "on_duty_hours": 0
+  },
+  {
+   "code": "CST303",
+   "subject": "Computer Networks",
+   "duty_leave_hours": 2,
+   "on_duty_hours": 0
+  },
+  {
+   "code": "CST305",
+   "subject": "System Software",
+   "duty_leave_hours": 1,
+   "on_duty_hours": 0
+  }
+ ]
+}

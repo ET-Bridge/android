@@ -26,6 +26,10 @@ import me.nimd.etbridge.core.model.ActivityPointsData
 import me.nimd.etbridge.core.model.Course
 import me.nimd.etbridge.core.model.DayTimetable
 import me.nimd.etbridge.core.model.DutyLeave
+import me.nimd.etbridge.core.model.DutyLeaveCredit
+import me.nimd.etbridge.core.model.DutyLeaveSummary
+import me.nimd.etbridge.core.model.DutyLeavesData
+import me.nimd.etbridge.core.model.SemesterOption
 import me.nimd.etbridge.core.model.EvaluationsData
 import me.nimd.etbridge.core.model.FeesData
 import me.nimd.etbridge.core.model.PendingDutyLeave
@@ -34,7 +38,6 @@ import me.nimd.etbridge.core.model.StudyMaterial
 import me.nimd.etbridge.core.model.SubjectAttendance
 import me.nimd.etbridge.core.model.SurveyItem
 import me.nimd.etbridge.core.model.Teacher
-import me.nimd.etbridge.core.model.UniversityResult
 import java.time.LocalDateTime
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -55,9 +58,14 @@ data class StudentSnapshot(
     val materials: List<StudyMaterial> = emptyList(),
     val fees: FeesData? = null,
     val activityPoints: ActivityPointsData? = null,
+    /** ETLab's duty-leave requests (official register). */
     val dutyLeaves: List<DutyLeave> = emptyList(),
+    val dutyLeaveSummary: DutyLeaveSummary? = null,
+    /** Duty-leave hours ETLab credited to each subject. */
+    val dutyLeaveCredits: List<DutyLeaveCredit> = emptyList(),
     val surveys: List<SurveyItem> = emptyList(),
-    val results: List<UniversityResult> = emptyList(),
+    /** /semesterlist, oldest first; the last one is the current semester. */
+    val semesters: List<SemesterOption> = emptyList(),
     val courses: List<Course> = emptyList(),
     val analysis: AcademicAnalysis? = null,
     val pendingDutyLeaves: List<PendingDutyLeave> = emptyList(),
@@ -94,7 +102,7 @@ class StudentDataHub @Inject constructor(
             repo.observe(EtlabData.ActivityPoints),
             repo.observe(EtlabData.DutyLeaves),
             repo.observe(EtlabData.Surveys),
-            repo.observe(EtlabData.Results),
+            repo.observe(EtlabData.Semesters),
             repo.observe(EtlabData.Courses),
             repo.observe(EtlabData.Analysis),
             dutyLeaves.pending,
@@ -124,9 +132,11 @@ class StudentDataHub @Inject constructor(
             materials = (a[6] as List<StudyMaterial>?).orEmpty(),
             fees = a[7] as FeesData?,
             activityPoints = a[8] as ActivityPointsData?,
-            dutyLeaves = (a[9] as List<DutyLeave>?).orEmpty(),
+            dutyLeaves = (a[9] as DutyLeavesData?)?.requests.orEmpty(),
+            dutyLeaveSummary = (a[9] as DutyLeavesData?)?.summary,
+            dutyLeaveCredits = (a[9] as DutyLeavesData?)?.credited.orEmpty(),
             surveys = (a[10] as List<SurveyItem>?).orEmpty(),
-            results = (a[11] as List<UniversityResult>?).orEmpty(),
+            semesters = (a[11] as List<SemesterOption>?).orEmpty(),
             courses = (a[12] as List<Course>?).orEmpty(),
             analysis = a[13] as AcademicAnalysis?,
             pendingDutyLeaves = pending,

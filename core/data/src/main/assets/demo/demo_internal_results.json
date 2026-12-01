@@ -1,0 +1,41 @@
+{
+ "44": [
+  {
+   "code": "CST202",
+   "name": "Computer Organization & Architecture",
+   "type": "Theory",
+   "mark": 36,
+   "max_mark": 40
+  },
+  {
+   "code": "CST204",
+   "name": "Database Management Systems",
+   "type": "Theory",
+   "mark": 38,
+   "max_mark": 40
+  },
+  {
+   "code": "CST206",
+   "name": "Operating Systems",
+   "type": "Theory",
+   "mark": 31,
+   "max_mark": 40
+  },
+  {
+   "code": "CSL202",
+   "name": "Digital Lab",
+   "type": "Practical",
+   "mark": 45,
+   "max_mark": 50
+  }
+ ],
+ "45": [
+  {
+   "code": "CST303",
+   "name": "Computer Networks",
+   "type": "Theory",
+   "mark": 34,
+   "max_mark": 40
+  }
+ ]
+}

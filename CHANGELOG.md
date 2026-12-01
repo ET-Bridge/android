@@ -3,6 +3,30 @@
 All notable changes to ETBridge for Android. Versions follow `versionName` in
 `app/build.gradle.kts`; `versionCode` increases with every release.
 
+## [1.4.0] — 2026-12-01
+
+### Added
+- **Results: Internals and University**, like ETLab's own app. Internals shows each subject's
+  internal mark out of the maximum; University shows SGPA, CGPA, credits, grades and attendance per
+  course. Both work for every semester you've been in, not just the current one.
+- **Duty leaves from ETLab**: dates, hour numbers and status of every request ETLab has on record,
+  and the duty-leave hours ETLab credited to each subject (also on the subject screen).
+- **Check for updates on the sign-in screen.** If signing in fails for a reason other than a wrong
+  password or no connection (for example an ETLab change), the app checks for an update right away.
+
+### Changed
+- **Clearer Duty leaves screen**: ETLab's official leaves and the ones you logged yourself are now in
+  separate, labelled sections, with a summary of both at the top.
+- **Exam filters follow your college's exam names** (Series 1, 2, 3, retests…). Series 3, which
+  many colleges use as the model exam, used to appear only under *All*.
+- After five wrong passwords in a row, sign-in pauses briefly (30 s, doubling).
+
+### Fixed
+- **Approved duty-leave hours showed as 0** and self-reported leaves were never matched to ETLab's
+  records, because ETLab's duty-leave data changed shape. Matching now uses the exact date and hour.
+- **University results were empty**: ETLab moved them to a new endpoint.
+- Unpublished exam marks show "-" instead of 0.
+
 ## [1.3.2] — 2026-11-29
 
 ### Fixed

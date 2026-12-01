@@ -32,7 +32,11 @@ import me.nimd.etbridge.core.model.Course
 import me.nimd.etbridge.core.model.CourseDetails
 import me.nimd.etbridge.core.model.CourseRisk
 import me.nimd.etbridge.core.model.DayTimetable
-import me.nimd.etbridge.core.model.DutyLeave
+import me.nimd.etbridge.core.model.DutyLeavesData
+import me.nimd.etbridge.core.model.EtlabParsing
+import me.nimd.etbridge.core.model.InternalResult
+import me.nimd.etbridge.core.model.KtuResults
+import me.nimd.etbridge.core.model.SemesterOption
 import me.nimd.etbridge.core.model.EvaluationsData
 import me.nimd.etbridge.core.model.EtlabJson
 import me.nimd.etbridge.core.model.FeesData
@@ -43,7 +47,6 @@ import me.nimd.etbridge.core.model.SubjectAttendance
 import me.nimd.etbridge.core.model.SurveyItem
 import me.nimd.etbridge.core.model.SyllabusTopic
 import me.nimd.etbridge.core.model.Teacher
-import me.nimd.etbridge.core.model.UniversityResult
 import java.time.YearMonth
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -201,15 +204,26 @@ class EtlabApi @Inject constructor(private val client: HttpClient) {
     suspend fun activityPoints(): ActivityPointsData =
         getJson("/activitypoints/legacy").decode(ActivityPointsData.serializer())
 
-    suspend fun dutyLeaves(): List<DutyLeave> = getJson("/dutyleaves").listOf(DutyLeave.serializer())
+    /** /dutyleaves/overview adds ETLab's summary and per-subject credited hours; /dutyleaves is the fallback. */
+    suspend fun dutyLeaves(): DutyLeavesData {
+        val overview = runCatching { EtlabParsing.dutyLeaveOverview(getJson("/dutyleaves/overview")) }
+            .onFailure { if (it is kotlinx.coroutines.CancellationException || (it as? ApiException)?.isUnauthorized == true) throw it }
+            .getOrNull()
+        return overview ?: EtlabParsing.dutyLeaves(getJson("/dutyleaves"))
+    }
 
     suspend fun surveys(): List<SurveyItem> = getJson("/surveys").listOf(SurveyItem.serializer())
 
-    suspend fun universityResults(): List<UniversityResult> {
-        val raw = getJson("/resultsuniversity")
-        val list = (raw as? JsonObject)?.get("results") ?: JsonArray(emptyList())
-        return list.listOf(UniversityResult.serializer())
-    }
+    /** Semesters the student has been in, oldest first ([SemesterOption.id] = sem_id). */
+    suspend fun semesterList(): List<SemesterOption> = EtlabParsing.semesterList(getJson("/semesterlist"))
+
+    /** ETLab's "Internals" results; null semId = current semester. */
+    suspend fun internalResults(semId: Int?): List<InternalResult> =
+        EtlabParsing.internalResults(getJson("/resultinternal") { semId?.let { parameter("sem_id", it) } })
+
+    /** ETLab's "University" (KTU) results for a 1-based semester position; null = current. */
+    suspend fun ktuResults(position: Int?): KtuResults =
+        EtlabParsing.ktuResults(getJson("/resultsuniversity/ktu") { position?.let { parameter("sem_position", it) } })
 
     suspend fun courses(): List<Course> = getJson("/subjects").listOf(Course.serializer())
 

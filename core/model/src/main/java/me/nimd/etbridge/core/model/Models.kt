@@ -296,16 +296,65 @@ data class ActivityPointsData(
     val awarded: List<ActivityAward> = emptyList(),
 )
 
+/** One period of an hour-wise duty-leave request. */
+@Serializable
+data class RequestedHour(
+    /** yyyy-MM-dd */
+    val date: LString = "",
+    val hour: LInt = 0,
+)
+
+/**
+ * A duty-leave request from ETLab (/dutyleaves, /dutyleaves/overview), normalized by EtlabApi:
+ * dates are yyyy-MM-dd and [hours] is filled in (requested periods, or days × periods).
+ */
 @Serializable
 data class DutyLeave(
     val id: LString = "",
     val reason: LStringN = null,
-    @SerialName("from_date") val fromDate: LStringN = null,
-    @SerialName("to_date") val toDate: LStringN = null,
+    @SerialName("start_date") val startDate: LString = "",
+    @SerialName("end_date") val endDate: LString = "",
     val status: LStringN = null,
+    val type: LStringN = null,
+    val mode: LStringN = null,
+    val semester: LStringN = null,
+    @SerialName("applied_date") val appliedDate: LStringN = null,
+    @SerialName("requested_days") val requestedDays: List<LString> = emptyList(),
+    @SerialName("requested_hours") val requestedHours: List<RequestedHour> = emptyList(),
     val hours: LDouble = 0.0,
-    @SerialName("approved_by") val approvedBy: LStringN = null,
-    @SerialName("submitted_on") val submittedOn: LStringN = null,
+) {
+    val isApproved: Boolean get() = status.orEmpty().contains("approv", ignoreCase = true)
+    val isRejected: Boolean get() = status.orEmpty().let { it.contains("reject", true) || it.contains("cancel", true) }
+}
+
+@Serializable
+data class DutyLeaveSummary(
+    @SerialName("total_requests") val totalRequests: LInt = 0,
+    @SerialName("pending_requests") val pendingRequests: LInt = 0,
+    @SerialName("approved_requests") val approvedRequests: LInt = 0,
+    @SerialName("rejected_requests") val rejectedRequests: LInt = 0,
+    @SerialName("requested_days") val requestedDays: LInt = 0,
+    @SerialName("requested_hours") val requestedHours: LInt = 0,
+    @SerialName("attendance_added") val attendanceAdded: LInt = 0,
+)
+
+/** Duty-leave hours ETLab has credited to a subject's attendance. */
+@Serializable
+data class DutyLeaveCredit(
+    val code: LString = "",
+    @SerialName("display_code") val displayCode: LStringN = null,
+    val subject: LString = "",
+    @SerialName("duty_leave_hours") val dutyLeaveHours: LDouble = 0.0,
+    @SerialName("on_duty_hours") val onDutyHours: LDouble = 0.0,
+) {
+    val total: Double get() = dutyLeaveHours + onDutyHours
+}
+
+@Serializable
+data class DutyLeavesData(
+    val requests: List<DutyLeave> = emptyList(),
+    val summary: DutyLeaveSummary? = null,
+    val credited: List<DutyLeaveCredit> = emptyList(),
 )
 
 /** A duty leave the student logged locally that ETLab has not recorded yet. */
@@ -339,22 +388,56 @@ data class SurveyItem(
     @SerialName("is_open") val isOpen: LBool = false,
 )
 
+/** A semester from /semesterlist; [id] is the sem_id other endpoints take. */
 @Serializable
-data class CourseGrade(
-    @SerialName("course_code") val courseCode: LString = "",
-    @SerialName("course_name") val courseName: LString = "",
-    val grade: LString = "",
-    val credits: LDouble = 0.0,
+data class SemesterOption(
+    val id: LInt = 0,
+    val name: LString = "",
+)
+
+/** A row of ETLab's "Internals" results (/resultinternal), normalized by EtlabApi. */
+@Serializable
+data class InternalResult(
+    val code: LString = "",
+    val name: LString = "",
+    val type: LStringN = null,
+    /** null until published. */
+    val mark: Double? = null,
+    @SerialName("max_mark") val maxMark: LDouble = 0.0,
+    val grade: LStringN = null,
+) {
+    val percent: Double? get() = mark?.takeIf { maxMark > 0 }?.let { it / maxMark * 100 }
+}
+
+@Serializable
+data class KtuAttendance(val present: Int = 0, val total: Int = 0, val percent: Double = 0.0)
+
+/** A course in ETLab's "University" results (/resultsuniversity/ktu). Unknown values are null. */
+@Serializable
+data class KtuSubjectResult(
+    val code: String = "",
+    val name: String = "",
+    val credits: Double? = null,
+    @SerialName("earned_credits") val earnedCredits: Double? = null,
+    val grade: String? = null,
+    val status: String? = null,
+    val attendance: KtuAttendance? = null,
 )
 
 @Serializable
-data class UniversityResult(
-    @SerialName("exam_id") val examId: LStringN = null,
-    @SerialName("exam_name") val examName: LString = "",
-    val semester: LStringN = null,
-    val sgpa: LStringN = null,
-    val cgpa: LStringN = null,
-    val results: List<CourseGrade> = emptyList(),
+data class KtuSemester(val position: Int = 0, val name: String = "")
+
+@Serializable
+data class KtuResults(
+    @SerialName("sem_position") val semPosition: Int = 1,
+    val semester: String = "",
+    val semesters: List<KtuSemester> = emptyList(),
+    @SerialName("reg_no") val regNo: String? = null,
+    val sgpa: Double? = null,
+    val cgpa: Double? = null,
+    @SerialName("earned_credits") val earnedCredits: Double? = null,
+    @SerialName("total_credits") val totalCredits: Double? = null,
+    val subjects: List<KtuSubjectResult> = emptyList(),
 )
 
 @Serializable

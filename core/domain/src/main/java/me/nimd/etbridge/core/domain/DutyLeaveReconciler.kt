@@ -6,8 +6,9 @@ import me.nimd.etbridge.core.model.PendingDutyLeave
 
 /**
  * Port of the auto-reconciliation effect in webapp/src/context/AuthContext.tsx: a pending
- * duty leave is considered officially recorded once ETLab lists a duty leave whose date
- * range covers it, or the timetable marks a matching period as `duty_leave`.
+ * duty leave is considered officially recorded once ETLab lists a duty leave covering it
+ * (exact date + hour for hour-wise requests, else the date range), or the timetable marks a
+ * matching period as `duty_leave`.
  */
 object DutyLeaveReconciler {
 
@@ -18,9 +19,16 @@ object DutyLeaveReconciler {
         official: List<DutyLeave>,
         timetable: List<DayTimetable>,
     ): Boolean {
+        val pendingEnd = pending.endDate?.takeIf { it > pending.date } ?: pending.date
         val inOfficialList = official.any { dl ->
-            val from = dl.fromDate?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: return@any false
-            val to = dl.toDate?.substringBefore(' ')?.takeIf { it.isNotBlank() } ?: from
+            if (dl.requestedHours.isNotEmpty()) {
+                return@any dl.requestedHours.any { h ->
+                    h.date in pending.date..pendingEnd &&
+                        (pending.selectedHours.isEmpty() || h.hour in pending.selectedHours)
+                }
+            }
+            val from = dl.startDate.takeIf { it.isNotBlank() } ?: return@any false
+            val to = dl.endDate.takeIf { it.isNotBlank() } ?: from
             pending.date in from..to
         }
         if (inOfficialList) return true

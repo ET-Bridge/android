@@ -134,13 +134,18 @@ class AssignmentViewModel @Inject constructor(
 private val TABS = listOf("Exams", "Assignments", "Materials", "Results", "Faculty")
 
 @Composable
-fun AcademicsScreen(vm: StudentViewModel = hiltViewModel(), avm: AssignmentViewModel = hiltViewModel()) {
+fun AcademicsScreen(
+    vm: StudentViewModel = hiltViewModel(),
+    avm: AssignmentViewModel = hiltViewModel(),
+    rvm: ResultsViewModel = hiltViewModel(),
+) {
     val snap by vm.snapshot.collectAsStateWithLifecycle()
+    val resultsState by rvm.state.collectAsStateWithLifecycle()
     val message by avm.message.collectAsStateWithLifecycle()
     val snackbar = LocalSnackbar.current
     var openAssignment by rememberSaveable { mutableStateOf<String?>(null) }
     var assignmentFilter by rememberSaveable { mutableStateOf(0) }
-    var examFilter by rememberSaveable { mutableStateOf(0) }
+    var examFilter by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(message) {
         message?.let { snackbar.showSnackbar(it); avm.consumeMessage() }
@@ -158,7 +163,10 @@ fun AcademicsScreen(vm: StudentViewModel = hiltViewModel(), avm: AssignmentViewM
             0 -> exams(snap, examFilter, { examFilter = it }, classAverages)
             1 -> assignments(snap, assignmentFilter, { assignmentFilter = it }) { openAssignment = it.id }
             2 -> materials(snap)
-            3 -> results(snap)
+            3 -> {
+                rvm.start()
+                results(resultsState, rvm)
+            }
             4 -> faculty(snap)
         }
     }
@@ -170,32 +178,44 @@ fun AcademicsScreen(vm: StudentViewModel = hiltViewModel(), avm: AssignmentViewM
     }
 }
 
-private val EXAM_FILTERS = listOf("All", "Series 1", "Series 2", "Model / retest")
+/**
+ * Filter chips are the exam titles ETLab actually returns ("Series 1", "Series 2", "Series 3",
+ * retests…), naturally sorted. Many colleges run their model exam as "Series 3", so nothing is
+ * hardcoded. Module tests share the list.
+ */
+private fun examTitles(all: List<SeriesExam>): List<String> =
+    all.map { it.title.trim() }.filter { it.isNotEmpty() }.distinct().sortedWith(naturalOrder)
 
-private fun SeriesExam.matchesFilter(f: Int): Boolean {
-    val t = title.lowercase()
-    return when (f) {
-        1 -> t.contains("1") || t.contains("first")
-        2 -> t.contains("2") || t.contains("second")
-        3 -> t.contains("model") || t.contains("retest")
-        else -> true
+private val naturalOrder = Comparator<String> { a, b ->
+    val chunk = Regex("""\d+|\D+""")
+    val x = chunk.findAll(a.lowercase()).map { it.value }.toList()
+    val y = chunk.findAll(b.lowercase()).map { it.value }.toList()
+    for (i in 0 until minOf(x.size, y.size)) {
+        val p = x[i]; val q = y[i]
+        val c = if (p[0].isDigit() && q[0].isDigit()) p.toBigInteger().compareTo(q.toBigInteger()) else p.compareTo(q)
+        if (c != 0) return@Comparator c
     }
+    x.size - y.size
 }
 
-private fun LazyListScope.exams(snap: StudentSnapshot, filter: Int, onFilter: (Int) -> Unit, averages: Map<String, Double>) {
+private fun LazyListScope.exams(snap: StudentSnapshot, filter: String?, onFilter: (String?) -> Unit, averages: Map<String, Double>) {
     val all = snap.evaluations?.let { it.seriesExams + it.moduleTests }.orEmpty()
     if (all.isEmpty()) {
         item { EmptyState(Icons.Rounded.Quiz, "No exams yet", message = "Series exams and their marks appear here once ETLab schedules or publishes them.") }
         return
     }
+    val titles = examTitles(all)
+    // A remembered title that no longer exists (new semester) falls back to "All".
+    val active = filter?.takeIf { it in titles }
     item("ef") {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(EXAM_FILTERS.size) { i ->
-                FilterChip(selected = filter == i, onClick = { onFilter(i) }, label = { Text(EXAM_FILTERS[i]) })
+            item { FilterChip(selected = active == null, onClick = { onFilter(null) }, label = { Text("All") }) }
+            items(titles) { t ->
+                FilterChip(selected = active == t, onClick = { onFilter(t) }, label = { Text(t) })
             }
         }
     }
-    val exams = all.filter { it.matchesFilter(filter) }
+    val exams = all.filter { active == null || it.title.trim() == active }
     val upcoming = exams.filter { !it.isPublished }.sortedWith(compareBy({ it.date }, { it.period }))
     val published = exams.filter { it.isPublished }.sortedByDescending { it.date }
     if (upcoming.isNotEmpty()) {
@@ -466,42 +486,7 @@ private fun LazyListScope.materials(snap: StudentSnapshot) {
     }
 }
 
-private fun LazyListScope.results(snap: StudentSnapshot) {
-    if (snap.results.isEmpty()) {
-        item { EmptyState(Icons.Rounded.EmojiEvents, "No university results yet") }
-        return
-    }
-    snap.results.keyedUniquely { "r-${it.examId}-${it.examName}" }.forEach { (k, r) ->
-        item(k) {
-            EtCard {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1f)) {
-                        Text(r.examName, style = MaterialTheme.typography.titleSmall)
-                        r.semester?.let { Text(formatSemester(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                    Column(horizontalAlignment = Alignment.End) {
-                        r.sgpa?.let { Text("SGPA $it", style = MaterialTheme.typography.titleMedium.merge(NumberStyle), fontWeight = FontWeight.Bold) }
-                        r.cgpa?.let { Text("CGPA $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
-                if (r.results.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
-                    r.results.forEach { g ->
-                        Row(Modifier.fillMaxWidth().padding(vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                Text(g.courseName, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                Text("${g.courseCode} · ${g.credits.formatCompact()} cr", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            }
-                            Pill(g.grade, tone = gradeTone(g.grade))
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-private fun gradeTone(grade: String): Tone = when (grade.trim().uppercase()) {
+internal fun gradeTone(grade: String): Tone = when (grade.trim().uppercase()) {
     "S", "O", "A+", "A" -> Tone.Safe
     "B+", "B", "C+", "C" -> Tone.Brand
     "D", "P", "E" -> Tone.Warning

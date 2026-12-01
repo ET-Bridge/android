@@ -34,7 +34,10 @@ import me.nimd.etbridge.core.model.ActivityPointsData
 import me.nimd.etbridge.core.model.Course
 import me.nimd.etbridge.core.model.CourseDetails
 import me.nimd.etbridge.core.model.DayTimetable
-import me.nimd.etbridge.core.model.DutyLeave
+import me.nimd.etbridge.core.model.DutyLeavesData
+import me.nimd.etbridge.core.model.InternalResult
+import me.nimd.etbridge.core.model.KtuResults
+import me.nimd.etbridge.core.model.SemesterOption
 import me.nimd.etbridge.core.model.EtlabJson
 import me.nimd.etbridge.core.model.EvaluationsData
 import me.nimd.etbridge.core.model.FeesData
@@ -43,7 +46,6 @@ import me.nimd.etbridge.core.model.StudyMaterial
 import me.nimd.etbridge.core.model.SubjectAttendance
 import me.nimd.etbridge.core.model.SurveyItem
 import me.nimd.etbridge.core.model.Teacher
-import me.nimd.etbridge.core.model.UniversityResult
 import java.io.IOException
 import java.time.YearMonth
 import javax.inject.Inject
@@ -68,13 +70,17 @@ object EtlabData {
     val Materials = Cached("materials", ListSerializer(StudyMaterial.serializer()))
     val Fees = Cached("fees", FeesData.serializer())
     val ActivityPoints = Cached("activity_points", ActivityPointsData.serializer())
-    val DutyLeaves = Cached("duty_leaves", ListSerializer(DutyLeave.serializer()))
+    /** v2: real ETLab fields (start/end date, requested hours) plus summary and credited hours. */
+    val DutyLeaves = Cached("duty_leaves_v2", DutyLeavesData.serializer())
     val Surveys = Cached("surveys", ListSerializer(SurveyItem.serializer()))
-    val Results = Cached("results_university", ListSerializer(UniversityResult.serializer()))
+    val Semesters = Cached("semester_list", ListSerializer(SemesterOption.serializer()))
     val Courses = Cached("courses", ListSerializer(Course.serializer()))
     val Analysis = Cached("analysis", AcademicAnalysis.serializer())
 
     fun courseDetails(id: String) = Cached("course_$id", CourseDetails.serializer())
+    /** Results are fetched on demand per semester (0 = current). */
+    fun internalResults(semId: Int?) = Cached("results_internal_${semId ?: 0}", ListSerializer(InternalResult.serializer()))
+    fun ktuResults(position: Int?) = Cached("results_ktu_${position ?: 0}", KtuResults.serializer())
 }
 
 data class SyncState(
@@ -236,7 +242,7 @@ class EtlabRepository @Inject constructor(
                         async { listOf(refreshOne(EtlabData.ActivityPoints, force) { src.activityPoints() }) },
                         async { listOf(refreshOne(EtlabData.DutyLeaves, force) { src.dutyLeaves() }) },
                         async { listOf(refreshOne(EtlabData.Surveys, force) { src.surveys() }) },
-                        async { listOf(refreshOne(EtlabData.Results, force) { src.universityResults() }) },
+                        async { listOf(refreshOne(EtlabData.Semesters, force) { src.semesterList() }) },
                         async { listOf(refreshOne(EtlabData.Courses, force) { src.courses() }) },
                         async { listOf(refreshOne(EtlabData.Analysis, force) { src.academicAnalysis() }) },
                     )
@@ -276,7 +282,7 @@ class EtlabRepository @Inject constructor(
     }
 
     suspend fun reconcileDutyLeaves() {
-        val official = snapshot(EtlabData.DutyLeaves).orEmpty()
+        val official = snapshot(EtlabData.DutyLeaves)?.requests.orEmpty()
         val timetable = (snapshot(EtlabData.SemesterTimetable).orEmpty() + snapshot(EtlabData.Timetable).orEmpty())
         dutyLeaveRepository.reconcile(official, timetable)
     }
@@ -289,6 +295,19 @@ class EtlabRepository @Inject constructor(
         val outcome = refreshOne(cached, force) { source.courseDetails(courseId) }
         return outcome.error?.let { Result.failure(it) } ?: Result.success(Unit)
     }
+
+    /** Cached value (refetched when older than 4h or [force]); fails only if nothing is cached. */
+    private suspend fun <T> loadOnDemand(cached: Cached<T>, force: Boolean, fetch: suspend () -> T): Result<T> {
+        val outcome = refreshOne(cached, force, fetch)
+        snapshot(cached)?.let { return Result.success(it) }
+        return Result.failure(outcome.error ?: IOException("Nothing loaded"))
+    }
+
+    suspend fun semesterList(force: Boolean = false) = loadOnDemand(EtlabData.Semesters, force) { source.semesterList() }
+    suspend fun internalResults(semId: Int?, force: Boolean = false) =
+        loadOnDemand(EtlabData.internalResults(semId), force) { source.internalResults(semId) }
+    suspend fun ktuResults(position: Int?, force: Boolean = false) =
+        loadOnDemand(EtlabData.ktuResults(position), force) { source.ktuResults(position) }
 
     fun clearSyncError() = _syncState.update { it.copy(error = null) }
 

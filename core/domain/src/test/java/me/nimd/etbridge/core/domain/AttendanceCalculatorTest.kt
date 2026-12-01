@@ -2,6 +2,7 @@ package me.nimd.etbridge.core.domain
 
 import me.nimd.etbridge.core.model.DayTimetable
 import me.nimd.etbridge.core.model.DutyLeave
+import me.nimd.etbridge.core.model.RequestedHour
 import me.nimd.etbridge.core.model.PendingDutyLeave
 import me.nimd.etbridge.core.model.SubjectAttendance
 import me.nimd.etbridge.core.model.TimetablePeriod
@@ -88,7 +89,18 @@ class AttendanceCalculatorTest {
 
     @Test fun reconcilerMatchesOfficialRange() {
         val pending = listOf(pdl("2026-11-10", listOf(1)), pdl("2026-11-20", listOf(1)))
-        val official = listOf(DutyLeave(id = "1", fromDate = "2026-11-09 00:00:00", toDate = "2026-11-11"))
+        val official = listOf(DutyLeave(id = "1", startDate = "2026-11-09", endDate = "2026-11-11"))
+        assertEquals(listOf(pending[0].id), DutyLeaveReconciler.findNewlyReconciled(pending, official, emptyList()))
+    }
+
+    @Test fun reconcilerMatchesOfficialRequestedHoursExactly() {
+        val pending = listOf(pdl("2026-11-02", listOf(3)), pdl("2026-11-02", listOf(6)), pdl("2026-11-03", listOf(3)))
+        val official = listOf(
+            DutyLeave(
+                id = "47702", startDate = "2026-11-02", endDate = "2026-11-02",
+                requestedHours = listOf(RequestedHour("2026-11-02", 3), RequestedHour("2026-11-02", 4)),
+            ),
+        )
         assertEquals(listOf(pending[0].id), DutyLeaveReconciler.findNewlyReconciled(pending, official, emptyList()))
     }
 

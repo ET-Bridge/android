@@ -3,6 +3,8 @@ package me.nimd.etbridge.feature.login
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -12,6 +14,8 @@ import me.nimd.etbridge.core.data.network.ApiException
 import me.nimd.etbridge.core.data.prefs.UserPreferencesRepository
 import me.nimd.etbridge.core.data.repo.AuthRepository
 import me.nimd.etbridge.core.model.Institute
+import me.nimd.etbridge.update.UpdateManager
+import me.nimd.etbridge.update.UpdateState
 import java.io.IOException
 import javax.inject.Inject
 
@@ -23,9 +27,11 @@ data class LoginUiState(
     val password: String = "",
     val submitting: Boolean = false,
     val error: String? = null,
+    /** Seconds left before another sign-in is allowed after repeated failures. */
+    val cooldownSeconds: Int = 0,
 ) {
     val canSubmit: Boolean
-        get() = !submitting && username.isNotBlank() && password.isNotBlank() &&
+        get() = !submitting && cooldownSeconds == 0 && username.isNotBlank() && password.isNotBlank() &&
             (selected != null || (username.trim().equals("demo", true) && password.trim().equals("demo", true)))
 }
 
@@ -33,10 +39,54 @@ data class LoginUiState(
 class LoginViewModel @Inject constructor(
     private val auth: AuthRepository,
     private val prefs: UserPreferencesRepository,
+    private val updates: UpdateManager,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(LoginUiState())
     val state: StateFlow<LoginUiState> = _state.asStateFlow()
+
+    /** Self-update only exists in the GitHub build. */
+    val updatesEnabled: Boolean get() = updates.enabled
+    val updateState: StateFlow<UpdateState> get() = updates.state
+
+    fun checkForUpdates() = updates.checkNow()
+
+    private var failures = 0
+    private var cooldownJob: Job? = null
+
+    companion object {
+        private const val FREE_ATTEMPTS = 5
+        private const val BASE_COOLDOWN_S = 30
+        private const val MAX_COOLDOWN_S = 15 * 60
+    }
+
+    /** Courtesy brake after repeated failed sign-ins (30 s, doubling, capped at 15 min). */
+    private fun recordFailure() {
+        failures++
+        if (failures < FREE_ATTEMPTS) return
+        val seconds = (BASE_COOLDOWN_S shl (failures - FREE_ATTEMPTS).coerceAtMost(5)).coerceAtMost(MAX_COOLDOWN_S)
+        cooldownJob?.cancel()
+        cooldownJob = viewModelScope.launch {
+            for (left in seconds downTo 1) {
+                _state.update { it.copy(cooldownSeconds = left) }
+                delay(1_000)
+            }
+            _state.update { it.copy(cooldownSeconds = 0) }
+        }
+    }
+
+    /**
+     * A failure that isn't "wrong password" or "offline" may mean ETLab changed its login and this
+     * build can't keep up: look for an update and say so (the dialog opens on the login screen).
+     */
+    private fun checkUpdateAfterFailure() {
+        viewModelScope.launch {
+            val m = updates.checkForLoginFailure() ?: return@launch
+            _state.update { s ->
+                s.copy(error = listOfNotNull(s.error, "ETBridge ${m.versionName} is available and may fix this. Update to continue.").joinToString("\n\n"))
+            }
+        }
+    }
 
     init {
         viewModelScope.launch {
@@ -75,10 +125,16 @@ class LoginViewModel @Inject constructor(
                 // AppViewModel observes the session and swaps to the main UI.
             } catch (e: ApiException) {
                 _state.update { it.copy(submitting = false, error = e.message) }
+                // Bad credentials come back as 401 (ETLab answers 200 with login:false).
+                if (e.isUnauthorized) recordFailure() else checkUpdateAfterFailure()
             } catch (_: IOException) {
                 _state.update { it.copy(submitting = false, error = "Couldn't reach ETLab. Check your connection and try again.") }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
+                // Unexpected response shape, serialization errors… likely an ETLab change.
                 _state.update { it.copy(submitting = false, error = e.message ?: "Sign-in failed") }
+                checkUpdateAfterFailure()
             }
         }
     }

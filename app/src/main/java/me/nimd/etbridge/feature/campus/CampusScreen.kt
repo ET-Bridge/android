@@ -1,5 +1,7 @@
 package me.nimd.etbridge.feature.campus
 
+import me.nimd.etbridge.feature.attendance.DutyLeaveSourcesCard
+import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -166,9 +168,8 @@ private fun FeeStat(label: String, value: String, modifier: Modifier) {
 }
 
 private fun LazyListScope.dutyLeaves(snap: StudentSnapshot, onOpen: () -> Unit) {
-    item("dl-notice") { LocalOnlyNotice(compact = true) }
-    item("dl") {
-        val pending = snap.unreconciledPending
+    item("dl-sources") { DutyLeaveSourcesCard(snap, onClick = onOpen) }
+    item("dl-open") {
         EtCard(onClick = onOpen) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.EventAvailable, null, tint = EtTheme.status.pending)
@@ -176,7 +177,7 @@ private fun LazyListScope.dutyLeaves(snap: StudentSnapshot, onOpen: () -> Unit) 
                 Column(Modifier.weight(1f)) {
                     Text("Manage duty leaves", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "${snap.dutyLeaves.size} official · ${pending.size} pending (${pending.sumOf { it.hours }}h)",
+                        "Log a duty leave, see hours per subject and what's still waiting for ETLab",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
@@ -184,14 +185,32 @@ private fun LazyListScope.dutyLeaves(snap: StudentSnapshot, onOpen: () -> Unit) 
             }
         }
     }
-    snap.dutyLeaves.take(10).keyedUniquely { "o-${it.id}-${it.fromDate}" }.forEach { (k, d) ->
+    if (snap.dutyLeaves.isNotEmpty()) {
+        item("dl-official-h") {
+            SectionHeader("From ETLab · official", subtitle = "Recorded by your college; already part of your attendance")
+        }
+    }
+    snap.dutyLeaves.take(10).keyedUniquely { "o-${it.id}-${it.startDate}" }.forEach { (k, d) ->
         item(k) {
             EtCard {
-                Text(d.reason ?: "Duty leave", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    listOfNotNull(d.fromDate?.let { formatIndianDate(it, DateStyle.Short) }, d.status).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(
+                        Icons.Rounded.VerifiedUser, null,
+                        tint = if (d.isApproved) EtTheme.status.safe else if (d.isRejected) EtTheme.status.danger else EtTheme.status.pending,
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(d.reason ?: "Duty leave", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            listOfNotNull(
+                                d.startDate.takeIf { it.isNotBlank() }?.let { formatIndianDate(it, DateStyle.Short) },
+                                d.hours.takeIf { it > 0 }?.let { "${it.formatCompact()}h" },
+                            ).joinToString(" · "),
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    d.status?.let { Pill(it, tone = if (d.isApproved) Tone.Safe else if (d.isRejected) Tone.Danger else Tone.Pending) }
+                }
             }
         }
     }
